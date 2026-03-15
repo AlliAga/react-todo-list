@@ -1,135 +1,109 @@
-import React, { Component } from 'react'
-import uuid from 'uuid'
+import React, { useState, useCallback } from 'react'
+import { v4 as uuid } from 'uuid'
 import TodoInput from './components/TodoInput'
 import TodoList from './components/TodoList'
 
-class App extends Component {
-	constructor(props) {
-		super(props)
-		this.state={
-			items: [],
-			itemsToShow: "all",
-			id: uuid(),
-			item: '',
-			editItem: false,
-		}
-	}
+const App = () => {
+	const [items, setItems] = useState([])
+	const [itemsToShow, setItemsToShow] = useState("all")
+	const [id, setId] = useState(uuid())
+	const [item, setItem] = useState('')
+	const [editItem, setEditItem] = useState(false)
 
-	handleChange = event => {
-		this.setState({
-			item: event.target.value
-		})
-	}
+	const handleChangeHandler = useCallback(event => {
+		setItem(event.target.value)
+	}, [])
 
-	handleSubmit = event => {
+	const handleSubmitHandler = useCallback(event => {
 		event.preventDefault()
-		
+
 		const newItem = {
-			id: this.state.id,
-			title: this.state.item,
+			id: id,
+			title: item,
 			completed: false
 		}
-		
-		const updatedItems = [...this.state.items, newItem]
 
-		if (this.state.item.length > 0) {
-			this.setState({
-				items: updatedItems,
-				id: uuid(),
-				item: '',
-				editItem: false
-			})
+		if (item.length > 0) {
+			setItems([...items, newItem])
+			setId(uuid())
+			setItem('')
+			setEditItem(false)
 		}
+	}, [id, item, items])
+
+	const updateTodosToShowHandler = useCallback((string) => {
+		setItemsToShow(string)
+	}, [])
+
+	const handleDoneTaskHandler = useCallback((id) => {
+		const updatedItems = items.map(todo =>
+			todo.id === id ? { ...todo, completed: !todo.completed } : todo
+		)
+
+		setItems(updatedItems)
+	}, [items])
+
+	const handleDeleteHandler = useCallback((id) => {
+		const filteredItems = items.filter(item => item.id !== id)
+		setItems(filteredItems)
+	}, [items])
+
+	const handleEditHandler = useCallback((id) => {
+		const filteredItems = items.filter(item => item.id !== id)
+		const selectedItem = items.find(item => item.id === id)
+
+		setItems(filteredItems)
+		setId(id)
+		setItem(selectedItem.title)
+		setEditItem(true)
+	}, [items])
+
+	const handleDeleteDoneTasksHandler = useCallback(() => {
+		const filteredItems = items.filter(item => item.completed === false)
+		setItems(filteredItems)
+	}, [items])
+
+	const clearListHandler = useCallback(() => {
+		setItems([])
+	}, [])
+
+	// Filter items based on selection
+	let filteredItems = items
+
+	if (itemsToShow === "todo") {
+		filteredItems = items.filter(item => !item.completed)
+	} else if (itemsToShow === "done") {
+		filteredItems = items.filter(item => item.completed)
 	}
 
-	updateTodosToShow = string => {
-		this.setState({
-			itemsToShow: string
-		});
-	};
+	return (
+		<div className="container">
+			<div className="row">
+				<div className="col-10 col-md-8 mx-auto mt-4">
 
-	handleDoneTask = (id, completed) => {
-		const filteredItems = this.state.items.map(item => {
-			item.id === id && (item.completed = !item.completed)
-			return item
-		})
+					<h3 className="text-capitalize text-center">TodoInput</h3>
 
-		this.setState({
-			items: filteredItems,
-		})
-	}
+					<TodoInput
+						item={item}
+						editItem={editItem}
+						handleChange={handleChangeHandler}
+						handleSubmit={handleSubmitHandler}
+					/>
 
-	handleDelete = id => {
-		const filteredItems = this.state.items.filter(item => item.id !== id)
+					<TodoList
+						items={filteredItems}
+						clearList={clearListHandler}
+						handleDelete={handleDeleteHandler}
+						handleEdit={handleEditHandler}
+						handleDoneTask={handleDoneTaskHandler}
+						handleDeleteDoneTasks={handleDeleteDoneTasksHandler}
+						updateTodosToShow={updateTodosToShowHandler}
+					/>
 
-		this.setState({
-			items: filteredItems
-		})
-	}
-
-	handleEdit = id => {
-		const filteredItems = this.state.items.filter(item => item.id !== id)
-
-		const selectedItem = this.state.items.find(item => item.id === id)
-
-		this.setState({
-			items: filteredItems,
-			id: id,
-			item: selectedItem.title,
-			editItem: true
-		})
-	}
-
-	handleDeleteDoneTasks = () => {
-		const filteredItems = this.state.items.filter(item => item.completed === false)
-
-		this.setState({
-			items: filteredItems
-		})
-	}
-
-	clearList = () => {
-		this.setState({
-			items: []
-		})
-	}
-
-	render() {
-		let items = []
-
-		if (this.state.itemsToShow === "all") {
-			items = this.state.items;
-		} else if (this.state.itemsToShow === "todo") {
-			items = this.state.items.filter(item => !item.completed);
-		} else if (this.state.itemsToShow === "done") {
-			items = this.state.items.filter(item => item.completed);			
-		}
-
-		return (
-			<div className="container">
-				<div className="row">
-					<div className="col-10 col-md-8 mx-auto mt-4">
-						<h3 className="text-capitalize text-center">TodoInput</h3>
-						<TodoInput
-							item={this.state.item}
-							handleChange={this.handleChange}
-							handleSubmit={this.handleSubmit}
-						/>
-						<TodoList
-							items={items}
-							filterDoneTasks={this.filterDoneTasks}
-							clearList={this.clearList}
-							handleDelete={this.handleDelete}
-							handleEdit={this.handleEdit}
-							handleDoneTask={this.handleDoneTask}
-							handleDeleteDoneTasks={this.handleDeleteDoneTasks}
-							updateTodosToShow={this.updateTodosToShow}
-						/>
-					</div>
 				</div>
 			</div>
-		);
-	}
+		</div>
+	)
 }
 
-export default App;
+export default App
